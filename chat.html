@@ -94,7 +94,7 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 /* ============ CONFIGURAÇÃO ============ */
 const ENDPOINT = "https://script.google.com/macros/s/AKfycbwbBrVkpjNnxcjdF0pR218bwZHqLpy7fVDZqoRmFgvpxK_2n2zKH32JjnRqeHyXB6fc/exec";
 const MARCA = "Madeira Serviços";
-const VERSAO = "2026-10-16";   // v4: telefone, colete no início, P09b, sem P14, P48 e P49 no lugar de P17 e P32, P50, salvamento parcial
+const VERSAO = "2026-10-19";   // v5: P37, P38 e P44 logo após o colete; P05b (motivo de evitar o móvel)
 const FORMATO = "chat";
 /* ====================================== */
 const M = s => s.replace(/\{M\}/g, MARCA);
@@ -126,6 +126,13 @@ const SECOES = [
       {id:"P47", n:47, text:"Qual tamanho de camiseta você usa?", type:"single", req:true, help:"Usaremos para enviar o colete no tamanho certo.",
         options:["P","M","G","GG","XG"]}
     ]},
+  { letra:"", titulo:"Primeiras impressões", desc:"", qs:[
+      {id:"P37", n:37, text:"Com que frequência você encontra peça faltando ou produto avariado?", type:"single", req:true,
+        options:["Quase nunca","1 a cada 10 serviços","1 a cada 5 serviços","Mais que isso"]},
+      {id:"P38", n:38, text:"Qual parte do app mais atrapalha seu dia? (até 2)", type:"multi", req:true, max:2, shuffle:true,
+        options:["Aceitar serviço","Agenda","Rota e endereço","Chat com o cliente","Fotos e finalização","Extrato e pagamento","Nenhuma"], excl:["Nenhuma"]},
+      {id:"P44", n:44, text:"Se você fosse o dono da {M}, o que mudaria primeiro?", type:"text", req:false, help:OPC}
+    ]},
   { letra:"A", titulo:"Quem é você e como aprendeu", desc:"Sobre sua trajetória no ofício.", qs:[
       {id:"P01", n:1, text:"Qual sua faixa de idade?", type:"single", req:true, options:["18–24","25–34","35–44","45–54","55+"]},
       {id:"P02", n:2, text:"Há quanto tempo você trabalha com montagem de móveis?", type:"single", req:true,
@@ -138,6 +145,9 @@ const SECOES = [
       {id:"P05", n:5, text:"Existe algum móvel que você não monta ou prefere evitar?", type:"multi", req:true, other:true,
         options:["Painel","Cama box baú","Mesa","Cozinha modulada","Guarda-roupa grande","Home office com gaveteiro","Monto todos"],
         excl:["Monto todos"]},
+      {id:"P05b", n:"5b", text:"Por que você prefere não montar esses móveis?", type:"text", req:true,
+        help:"Escreva do seu jeito, pode ser curto.",
+        cond: R => (R.P05||[]).length > 0 && !(R.P05||[]).includes("Monto todos")},
       {id:"P06", n:6, text:"Você já fez algum curso de segurança no trabalho (uso de EPI, trabalho em altura, fixação em parede)?", type:"single", req:true,
         options:["Sim","Não","Não, mas gostaria"]},
       {id:"P07", n:7, text:"Em quais temas você gostaria de receber treinamento?", type:"multi", req:true,
@@ -211,10 +221,6 @@ const SECOES = [
         min:0, max:10, lo:"Não recomendaria", hi:"Recomendaria muito"},
       {id:"P36", n:36, text:"Quais são as maiores dificuldades de trabalhar com a {M}? (até 3)", type:"multi", req:true, max:3, shuffle:true,
         options:["Valor do serviço","Distância entre serviços","Poucos serviços perto de mim","App difícil ou instável","Suporte demora a responder","Cliente ausente ou endereço errado","Peça faltando ou produto avariado","Prazo de pagamento","Regras e punições pouco claras"]},
-      {id:"P37", n:37, text:"Com que frequência você encontra peça faltando ou produto avariado?", type:"single", req:true,
-        options:["Quase nunca","1 a cada 10 serviços","1 a cada 5 serviços","Mais que isso"]},
-      {id:"P38", n:38, text:"Qual parte do app mais atrapalha seu dia? (até 2)", type:"multi", req:true, max:2, shuffle:true,
-        options:["Aceitar serviço","Agenda","Rota e endereço","Chat com o cliente","Fotos e finalização","Extrato e pagamento","Nenhuma"], excl:["Nenhuma"]},
       {id:"P39", n:39, text:"O que você ainda precisa pedir ao suporte e gostaria de resolver sozinho no app?", type:"text", req:false, help:OPC},
     ]},
   { letra:"G", titulo:"Benefícios e futuro", desc:"Últimas perguntas!", qs:[
@@ -224,7 +230,6 @@ const SECOES = [
       {id:"P42", n:42, text:"Nos próximos 12 meses, você pretende:", type:"single", req:true,
         options:["Trabalhar mais com montagem","Manter como está","Montar equipe ou empresa","Diminuir ou mudar de área"]},
       {id:"P43", n:43, text:"O que faria você deixar de trabalhar com a {M}?", type:"text", req:false, help:OPC},
-      {id:"P44", n:44, text:"Se você fosse o dono da {M}, o que mudaria primeiro?", type:"text", req:false, help:OPC}
     ]}
 ];
 
@@ -287,7 +292,7 @@ function progresso(){
 }
 function textoPergunta(q){
   let ajuda = q.help ? M(q.help) : "";
-  if (q.max) ajuda = (ajuda ? ajuda+" " : "") + `Escolha até ${q.max}.`;
+  if (q.type==="multi" && q.max) ajuda = (ajuda ? ajuda+" " : "") + `Escolha até ${q.max}.`;
   if (q.type==="multi" && !q.max) ajuda = ajuda || "Pode marcar mais de uma.";
   return esc(M(q.text)) + (ajuda ? `<span class="ajuda">${esc(ajuda)}</span>` : "");
 }
